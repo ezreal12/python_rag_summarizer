@@ -1,0 +1,13 @@
+{
+    "exclude_dirs": [
+        "venv",
+        "__pycache__",
+        ".git",
+        ".idea",
+        ".vscode",
+        "build",
+        "dist",
+        "node_modules"
+    ],
+    "output_file": "project_summary.txt"
+}
