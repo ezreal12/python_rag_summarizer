@@ -1,99 +1,53 @@
 # Python Project Summarizer
 
-파이썬 프로젝트의 코드 구조를 분석하여 모든 파이썬 파일, 함수, 메서드 및 클래스에 대한 종합적인 요약을 생성하는 도구입니다.
+Last updated: 2026-12-20
 
-## 📋 기능
+파이썬 프로젝트 디렉터리를 순회해 모든 `.py` 파일의 클래스·함수·메서드 시그니처와 docstring, 주석을 추출하고 하나의 요약 텍스트 파일로 저장하는 단일 파일 스크립트입니다.
 
-- 프로젝트 내 모든 `.py` 파일 자동 탐색
-- 각 파일에서 다음 정보 추출:
-  - 파일명과 상대 경로
-  - 모듈 수준 docstring과 주석
-  - 모든 함수와 메서드 이름
-  - 모든 매개변수와 타입 어노테이션
-  - 반환 타입 어노테이션
-  - 함수/메서드에 첨부된 docstring과 주석
-  - 클래스 정보 및 상속 관계
-- 사용자 지정 가능한 디렉토리 제외 목록 (venv, __pycache__ 등)
-- 자세하고 체계적인 텍스트 형식의 요약 보고서 생성
+## 주요 기능
 
-## 🔧 설치 및 요구사항
+- 프로젝트 디렉터리에서 `.py` 파일을 재귀 탐색 (`exclude_dirs`에 지정한 디렉터리 제외)
+- 파일별로 다음 정보를 `ast`로 추출:
+  - 상대 경로, 모듈 docstring, 파일 상단 모듈 주석
+  - 최상위 함수/비동기 함수 이름, 매개변수(`*args`, `**kwargs` 포함)와 타입 어노테이션·기본값, 반환 타입
+  - 함수 본문과 직전 3줄 내 주석, docstring
+  - 클래스 이름, 기반 클래스, docstring, 주석, 클래스 메서드 정보
+- 결과를 파일 경로 정렬 순서로 `output_file`(기본 `project_summary.txt`)에 기록
 
-### 요구사항
+## 요구사항
 
-- Python 3.6 이상
-- 표준 라이브러리만 사용 (외부 의존성 없음)
+- Python 3 (표준 라이브러리 `os`, `ast`, `json`, `argparse`, `typing`만 사용, 외부 의존성 없음)
+- 어노테이션·기본값을 문자열로 만들 때 `ast.unparse`를 사용하며, 지원하지 않는 버전에서는 `<annotation>`, `<default>` 같은 대체 문자열로 출력됩니다 (`project_summarizer.py`의 `extract_function_info` 참고).
 
-### 설치
+## 사용법
 
-이 도구는 단일 파이썬 파일로 구성되어 있어 별도의 설치가 필요없습니다.
+저장소를 클론해 바로 실행합니다.
 
 ```bash
-# 저장소 클론
-git clone https://github.com/your-username/python-project-summarizer.git
-cd python-project-summarizer
-
-# 또는 직접 다운로드
-wget https://raw.githubusercontent.com/your-username/python-project-summarizer/main/project_summarizer.py
-chmod +x project_summarizer.py
-```
-
-## 🚀 사용법
-
-### 기본 사용법
-
-```bash
+gh repo clone ezreal12/python_rag_summarizer
+cd python_rag_summarizer
 python project_summarizer.py --project /경로/프로젝트명
 ```
 
-이 명령을 실행하면 현재 디렉토리에 `project_summary.txt` 파일이 생성됩니다.
-
-### 명령줄 옵션
+옵션 없이 실행하면 현재 디렉터리(`.`)를 분석하고, 리포에 포함된 `project_summarizer_config.json` 설정을 읽어 `project_summary.txt`를 생성합니다.
 
 ```bash
-python project_summarizer.py --help
-```
-
-위 명령어를 실행하면 다음과 같은 도움말이 출력됩니다:
-
-```
-usage: project_summarizer.py [-h] [--project PROJECT] [--config CONFIG] [--output OUTPUT]
-
-파이썬 프로젝트 요약 도구
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --project PROJECT, -p PROJECT
-                        요약할 프로젝트의 루트 디렉토리 (기본값: 현재 디렉토리)
-  --config CONFIG, -c CONFIG
-                        설정 파일 경로
-  --output OUTPUT, -o OUTPUT
-                        출력 요약 파일 경로 (설정 파일의 값을 덮어씁니다)
-```
-
-### 예제
-
-```bash
-# 기본 사용법 (현재 디렉토리의 파이썬 파일을 분석)
 python project_summarizer.py
-
-# 특정 프로젝트 디렉토리 분석
-python project_summarizer.py --project /home/user/my-python-project
-
-# 커스텀 설정 파일 사용
-python project_summarizer.py --config my_custom_config.json
-
-# 출력 파일 지정
-python project_summarizer.py --output my_project_summary.txt
-
-# 모든 옵션 함께 사용
-python project_summarizer.py --project /path/to/project --config custom_config.json --output summary.txt
+python project_summarizer.py --project /home/user/my-project
+python project_summarizer.py --config custom_config.json --output summary.txt
 ```
 
-## ⚙️ 설정 파일 (JSON)
+명령줄 옵션 (`python project_summarizer.py --help`):
 
-### 기본 설정 파일 형식
+| 옵션 | 설명 |
+|---|---|
+| `--project`, `-p` | 요약할 프로젝트 루트 디렉터리 (기본값: `.`) |
+| `--config`, `-c` | 설정 파일 경로 (기본값: `project_summarizer_config.json`) |
+| `--output`, `-o` | 출력 요약 파일 경로 (설정 파일의 `output_file` 값을 덮어씀) |
 
-프로그램은 첫 실행 시 다음과 같은 기본 설정 파일을 생성합니다:
+## 설정 파일
+
+`project_summarizer_config.json` 형식:
 
 ```json
 {
@@ -104,230 +58,92 @@ python project_summarizer.py --project /path/to/project --config custom_config.j
         ".idea",
         ".vscode",
         "build",
-        "dist", 
+        "dist",
         "node_modules"
     ],
     "output_file": "project_summary.txt"
 }
 ```
 
-### 설정 파일 옵션 설명
+- `exclude_dirs`: 탐색에서 제외할 디렉터리 이름 목록 (정확히 일치하는 이름 기준)
+- `output_file`: 생성할 요약 파일 경로
+- `--config`로 지정한 파일이 없으면 기본 설정으로 해당 파일을 새로 생성합니다.
+- 설정 파일이 유효한 JSON이 아니면 오류 메시지를 출력하고 기본 설정을 사용합니다.
 
-| 옵션 | 설명 |
-|------|------|
-| `exclude_dirs` | 분석에서 제외할 디렉토리 목록 |
-| `output_file` | 생성할 요약 파일의 경로 |
+## 출력 형식
 
-### 설정 파일 커스터마이징
-
-설정 파일을 커스터마이징하려면:
-
-1. 프로그램을 한 번 실행하여 기본 `project_summarizer_config.json` 파일을 생성합니다.
-2. 생성된 JSON 파일을 편집기로 열어 필요에 맞게 수정합니다.
-3. 수정한 설정 파일을 사용하여 프로그램을 다시 실행합니다.
-
-예를 들어, 특정 디렉토리를 추가로 제외하고 싶다면:
-
-```json
-{
-    "exclude_dirs": [
-        "venv",
-        "__pycache__",
-        ".git",
-        ".idea",
-        ".vscode",
-        "build",
-        "dist", 
-        "node_modules",
-        "tests",
-        "migrations",
-        "temp"
-    ],
-    "output_file": "my_custom_summary.txt"
-}
-```
-
-### 주의사항
-
-- JSON 형식은 엄격합니다. 콤마, 따옴표 등의 구문이 올바른지 확인하세요.
-- 파일 경로는 상대 경로 또는 절대 경로 모두 가능합니다.
-- `exclude_dirs`에 있는 디렉토리 이름은 대소문자를 구분합니다.
-
-## 📝 출력 형식
-
-생성된 요약 파일(`project_summary.txt`)은 다음과 같은 Markdown 형식으로 구성됩니다:
+`project_summary.txt`는 파일별 Markdown 유사 텍스트로 생성됩니다.
 
 ```markdown
 # PROJECT SUMMARY
 
-## 파일/경로.py
+## path/to/file.py
 
 ### Module Description
-모듈 수준 docstring이 여기에 표시됩니다.
+...
 
 ### Module Comments
-# 모듈 수준 주석이 여기에 표시됩니다.
+# ...
 
 ### Functions
 
-#### def 함수명(매개변수1, 매개변수2: int = 10) -> str
+#### def func_name(a: int, b = 10) -> str
 
 **Docstring:**
 ```
-함수의 docstring이 여기에 표시됩니다.
+...
 ```
 
 **Comments:**
-- # 함수 내부 주석이 여기에 표시됩니다.
+- # ...
 
 ### Classes
 
-#### class MyClass(BaseClass)
+#### class MyClass(Base)
 
 **Docstring:**
 ```
-클래스의 docstring이 여기에 표시됩니다.
+...
 ```
-
-**Comments:**
-- # 클래스에 대한 주석이 여기에 표시됩니다.
 
 **Methods:**
 
-##### def __init__(self, name: str)
+##### def method(self, x: str)
 
 **Docstring:**
 ```
-메서드의 docstring이 여기에 표시됩니다.
+...
 ```
 
 **Comments:**
-- # 메서드 내부 주석이 여기에 표시됩니다.
+- # ...
 
 ---
-
-(다른 파일들 정보 계속...)
 
 End of Project Summary
 ```
 
-## 🔍 예제 출력
+## 저장소 구조
 
-복잡한 파이썬 프로젝트에서의 샘플 출력 예제입니다:
-
-```markdown
-# PROJECT SUMMARY
-
-## api/users.py
-
-### Module Description
-User API endpoints and related functions.
-
-### Functions
-
-#### async def get_user(user_id: int) -> Dict[str, Any]
-
-**Docstring:**
 ```
-Retrieve user information from the database.
-
-Args:
-    user_id: The unique identifier of the user to retrieve.
-    
-Returns:
-    Dictionary containing user details.
+python_rag_summarizer/
+├── README.md
+├── project_summarizer.py            # 분석·요약 생성 스크립트 (진입점)
+└── project_summarizer_config.json   # 기본 설정 (제외 디렉터리, 출력 파일)
 ```
 
-**Comments:**
-- # TODO: Add caching mechanism
+주요 함수 (`project_summarizer.py`):
 
-#### def validate_email(email: str) -> bool
+- `load_or_create_config` — 설정 JSON 로드 또는 기본 설정 생성
+- `extract_function_info` — 함수/메서드 정보 추출
+- `extract_class_info` — 클래스 정보 추출
+- `extract_file_info` — 파일 단위 정보 추출
+- `process_project` — 프로젝트 내 `.py` 파일 탐색 및 처리
+- `generate_summary` — 요약 파일 작성
+- `main` — CLI 진입점
 
-**Docstring:**
-```
-Validate if the provided string is a correctly formatted email.
-```
+## 주의사항
 
-### Classes
-
-#### class UserManager(BaseManager)
-
-**Docstring:**
-```
-Handles user creation, validation and authentication.
-```
-
-**Methods:**
-
-##### async def create_user(self, username: str, email: str, password: str) -> User
-
-**Docstring:**
-```
-Create a new user in the system.
-
-Args:
-    username: The user's chosen username
-    email: User's email address
-    password: User's password (will be hashed)
-    
-Returns:
-    The newly created User object
-```
-
-**Comments:**
-- # Hash password before storing
-- # Check duplicate email
-
----
-
-## core/database.py
-
-...
-```
-
-## ❓ 자주 묻는 질문 (FAQ)
-
-### Q: 대용량 프로젝트를 분석해도 괜찮을까요?
-A: 프로그램은 파일 단위로 처리하므로 메모리 사용량이 많지 않습니다. 그러나 매우 큰 프로젝트(파일 수천 개)의 경우 처리 시간이 길어질 수 있습니다.
-
-### Q: 분석 결과가 정확하지 않은 것 같습니다.
-A: 복잡한 코드 구조나 비표준 docstring 형식은 완벽하게 파싱되지 않을 수 있습니다. 이슈가 발생한 특정 파일을 보고해 주시면 도움이 됩니다.
-
-### Q: 커스텀 설정 파일을 사용했는데 적용되지 않습니다.
-A: 설정 파일 경로가 올바른지, JSON 형식이 유효한지 확인하세요. `--config` 옵션으로 명시적으로 경로를 지정했는지 확인하세요.
-
-## 🛠️ 문제 해결
-
-### 일반적인 오류 해결
-
-1. **"SyntaxError" 오류 발생**: 분석 중인 Python 파일에 구문 오류가 있습니다. 해당 파일을 수정하거나 exclude_dirs에 해당 디렉토리를 추가하세요.
-
-2. **특정 디렉토리가 제외되지 않음**: 설정 파일의 경로가 정확한지, JSON 형식이 유효한지 확인하세요.
-
-3. **메모리 오류**: 매우 큰 파일을 분석할 때 발생할 수 있습니다. Python의 가상 환경 설정을 조정하거나 해당 파일을 제외하세요.
-
-### 디버깅 팁
-
-더 자세한 오류 정보를 보려면 Python의 디버그 모드를 사용할 수 있습니다:
-
-```bash
-python -m pdb project_summarizer.py
-```
-
-## 📄 라이선스
-
-이 프로젝트는 [MIT 라이선스](LICENSE)에 따라 배포됩니다.
-
-## 🤝 기여하기
-
-버그 리포트, 기능 요청, 풀 리퀘스트는 언제나 환영합니다!
-
-1. 이 저장소를 포크하세요
-2. 새 브랜치를 생성하세요 (`git checkout -b feature/amazing-feature`)
-3. 변경사항을 커밋하세요 (`git commit -m 'Add some amazing feature'`)
-4. 브랜치를 푸시하세요 (`git push origin feature/amazing-feature`)
-5. 풀 리퀘스트를 열어주세요
-
----
-
-프로젝트에 관한 질문이나 도움이 필요하시면 이슈를 열거나 프로젝트 관리자에게 연락해 주세요.
+- 각 파일은 `utf-8`로 읽으며, 파싱 중 예외가 발생한 파일은 오류 메시지를 출력하고 해당 파일 항목을 빈 결과로 처리합니다.
+- 주석 추출은 AST가 아닌 라인 텍스트 기반(`#` 포함 여부)이라 문자열 안의 `#`도 주석으로 잡힐 수 있습니다.
+- 파일 경로는 분석 대상 루트 기준 상대 경로로 정렬되어 출력됩니다.
